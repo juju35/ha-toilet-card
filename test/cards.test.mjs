@@ -267,8 +267,8 @@ test("each kind of entity gets its own action", (t) => {
   assert.deepEqual(step("axent_toilet", "lid_open", 1), ["select.select_option", "full_open"]);
   assert.deepEqual(step("smart_bidet", "pressure", -1), ["number.set_value", 40]);
   assert.deepEqual(step("viclean", "rotation", 1), ["switch.turn_on", "rotate"]);
-  // Never read back from the toilet: the first press gives it a value.
-  assert.deepEqual(step("toto_washlet", "pressure", 1), ["select.select_option", "2"]);
+  // Never sent yet: the first press gives it its first level.
+  assert.deepEqual(step("toto_washlet", "pressure", 1), ["select.select_option", "1"]);
   assert.deepEqual(step("smart_toilet_ble", "temperature", 1), ["number.set_value", 1]);
 });
 
