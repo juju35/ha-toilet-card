@@ -227,12 +227,21 @@ const tlOther = (entry, st, id) => {
   return Object.entries(TL_OTHERS[entry.platform] || {}).find(([, spec]) => is(spec))?.[0];
 };
 
+// The entities of the toilets, picked once per registry: a home has thousands of entities, and is updated several times
+// a second.
+const tlPicked = new WeakMap();
+const tlEntries = (entities) => {
+  if (!entities) return [];
+  if (!tlPicked.has(entities)) tlPicked.set(entities, Object.entries(entities).filter(([, e]) => (e.platform === TL_PLATFORM || TL_OTHERS[e.platform]) && !e.hidden));
+  return tlPicked.get(entities);
+};
+
 // The entities of the toilet, by role: the `device` of the config, else the first toilet found. `entities` (YAML) wins.
 export const tlDiscover = (hass, config) => {
   const devices = new Map();
-  for (const [id, e] of Object.entries(hass.entities || {})) {
+  for (const [id, e] of tlEntries(hass.entities)) {
     const st = hass.states[id];
-    if (!(e.platform === TL_PLATFORM || TL_OTHERS[e.platform]) || e.hidden || !st) continue;
+    if (!st) continue;
     const role = e.platform === TL_PLATFORM ? tlRole(id, st.attributes?.friendly_name) : tlOther(e, st, id);
     if (!role) continue;
     if (!devices.has(e.device_id)) devices.set(e.device_id, { platform: e.platform, ids: {} });
@@ -249,7 +258,9 @@ export const tlDiscover = (hass, config) => {
 // A setting as steps, whatever its entity: { v, min, max }, v null when it is not known. A number counts its own steps, a
 // list of figures ("off", "1", "2"…) keeps them, another list counts its options, a switch is 0 or 1.
 const tlOptions = (st) => (Array.isArray(st.attributes?.options) ? st.attributes.options : []);
-const tlFigures = (options) => options.length > 0 && options.every((o, i) => /^\d+$/.test(o) || (o === "off" && i === 0));
+const tlFigure = (o) => (o === "off" ? 0 : /^\d+$/.test(o) ? Number(o) : Number.NaN);
+// Figures that follow each other: "off", "30", "60" are words, there is nothing at 31.
+const tlFigures = (options) => options.length > 0 && options.every((o, i) => tlFigure(o) === tlFigure(options[0]) + i);
 const tlNumber = (st) => {
   const { min = 0, max = 4, step = 1 } = st.attributes || {};
   // A scale that starts at 1 keeps its figures.
@@ -265,8 +276,7 @@ export const tlLevel = (st, gone) => {
     const options = tlOptions(st);
     const at = options.indexOf(st.state);
     if (!tlFigures(options)) return { v: at < 0 ? null : at, min: 0, max: Math.max(0, options.length - 1), options };
-    const figure = (o) => (o === "off" ? 0 : Number(o));
-    return { v: at < 0 ? null : figure(st.state), min: figure(options[0]), max: figure(options.at(-1)) };
+    return { v: at < 0 ? null : tlFigure(st.state), min: tlFigure(options[0]), max: tlFigure(options.at(-1)) };
   }
   const n = tlNumber(st);
   const v = none || !Number.isFinite(Number(st.state)) ? null : Math.round((Number(st.state) - n.min) / n.step) + n.base;
@@ -280,7 +290,7 @@ export const tlSetting = (st, v) => {
   if (domain === "switch") return [domain, v ? "turn_on" : "turn_off", { entity_id }];
   if (domain === "select") {
     const options = tlOptions(st);
-    return [domain, "select_option", { entity_id, option: tlFigures(options) ? (v === 0 ? "off" : String(v)) : options[v] }];
+    return [domain, "select_option", { entity_id, option: tlFigures(options) ? options[v - tlFigure(options[0])] : options[v] }];
   }
   const n = tlNumber(st);
   return [domain, "set_value", { entity_id, value: n.min + (v - n.base) * n.step }];
@@ -333,7 +343,7 @@ export const tlModel = ({ hass, config, just = {}, now, gone }) => {
   else if (errors.length) state = "error";
   else if (step) state = "descaling";
   else if (cleaning) state = "cleaning";
-  else if (just.flush || (shown && on("flushing"))) state = "flush";
+  else if (just.flush || just.flush_small || (shown && on("flushing"))) state = "flush";
   else if (doing) state = doing;
   else if (just.odour) state = "odour";
   return {
@@ -348,7 +358,7 @@ export const tlModel = ({ hass, config, just = {}, now, gone }) => {
     // 0 off, 1 on, 2 when someone comes near; null when the toilet does not tell.
     light: level("light").v,
     // The lamp of a toilet that has one of its own, in its colour.
-    lamp: lamp?.state === "on" ? { color: lamp.attributes?.rgb_color ? `rgb(${lamp.attributes.rgb_color.join(",")})` : null, glow: ((lamp.attributes?.brightness ?? 200) / 255) * 4 } : null,
+    lamp: lamp?.state === "on" ? { color: lamp.attributes?.rgb_color ? `rgb(${lamp.attributes.rgb_color.map(Number).join(",")})` : null, glow: ((lamp.attributes?.brightness ?? 200) / 255) * 4 } : null,
     // Whether the lid is up, when the toilet tells.
     lid: lidLevel != null ? lidLevel > 0 : ids.lid_state && !gone(st("lid_state")) ? on("lid_state") : null,
     // These only start once someone is seated.
@@ -368,7 +378,8 @@ export const tlModel = ({ hass, config, just = {}, now, gone }) => {
     usage: shown ? ["uses", "showers", "descalings"].map((k) => [k, num(k)]).filter(([, v]) => v != null) : [],
     level,
     // Never read back from the toilet: a setting without a value yet can still be set.
-    assumed: (role) => st(role)?.attributes?.assumed_state === true,
+    // TOTO Washlet does not say it of its own.
+    assumed: (role) => st(role)?.attributes?.assumed_state === true || (platform === "toto_washlet" && st(role)?.state === "unknown"),
     entity: st,
     usable: (role) => !!st(role) && st(role).state !== "unavailable",
   };

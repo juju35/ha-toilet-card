@@ -16,6 +16,7 @@
   <a href="https://www.geberit.com"><img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/geberit.png" alt="Geberit AquaClean" height="48"></a>
   <a href="https://www.toto.com"><img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/toto.png" alt="TOTO" height="48"></a>
   <a href="https://www.home-assistant.io/integrations/alpha_bidet_infrared/"><img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/alpha-bidet.png" alt="Alpha Bidet" height="48"></a>
+  <a href="https://www.jomoo.com"><img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/jomoo.png" alt="JOMOO" height="48"></a>
 </p>
 
 An illustrated Lovelace card for **smart shower toilets** (Geberit AquaClean, TOTO Washlet, Villeroy & Boch ViClean, Axent, Alpha Bidet, Jomoo…): the commands, the settings of the shower, the night light, the descaling and the filter — without telling who is using it.
@@ -33,17 +34,41 @@ An illustrated Lovelace card for **smart shower toilets** (Geberit AquaClean, TO
 
 ## Features
 
-- **Commands**: shower, lady shower, dryer, stop, flush, small flush, lid, odour extraction and night light — only those of your model
+### Toilet card
+
+- **Commands**: shower, lady shower, dryer, stop, flush, small flush, lid, odour extraction and night light — only those your toilet has
 - **Shower settings**: spray intensity, spray arm position and water temperature, step by step
-- **Night light**: off, on or when someone comes near, its brightness and its seven colours
+- **Night light**: off, on or when someone comes near; on a Mera Comfort, its brightness and its seven colours
 - **Other settings**, folded by default: oscillating, rotating or pulsating spray, lady shower, seat heating, dryer, automatic lid, automatic flush, energy saving…
-- **Care**: the days left before the next descaling and the filter change, with the buttons to descale, to clean and to reset the filter, asked twice
+- **Care** (Geberit): the days left before the next descaling and the filter change, with the buttons to descale and to reset the filter; the cleaning of the spray arm on most brands
 - **Descaling under way**: it comes first, with its step and its time left
 - **Errors** reported by the toilet, first on the card
+- **Usage counters** (AquaClean Alba), with `show_presence: true`
 - **Private by default**: nothing tells that someone is seated, that the shower or the dryer runs, nor how often the toilet is used
-- **Illustrated header**: the toilet in section, its jet as strong as it is set, its warm air, its flush, its descaler, its night light in its real colour; night with a dark theme
-- **Mini card**, with a zoom to the full card in place
-- Visual editor for both cards, light and dark themes, 22 languages, no external dependency
+
+### Illustrated header
+
+- The toilet in section: its jet as strong as it is set, its warm air, its flush, its descaler, its night light in its real colour, its lid when the toilet tells where it is
+- Night with a dark theme, day with a light one
+- The status, then one line on what matters: the next descaling, what runs, the error
+
+| Status | When |
+|---|---|
+| Ready | Nothing to say, or someone is there and `show_presence` is off |
+| Free, Occupied | With `show_presence: true` |
+| Shower, Lady shower, Dryer | Running, with `show_presence: true` |
+| Flush, Odours | A few seconds after a press in the card |
+| Descaling, Cleaning | Under way |
+| Error | The toilet reports one |
+| Unavailable | The toilet does not answer |
+
+### Toilet mini card
+
+- The header alone, with a zoom to the full card in place
+
+### Both cards
+
+- Visual editor, light and dark themes, 22 languages, no external dependency
 
 ## Supported integrations
 
@@ -56,10 +81,42 @@ An illustrated Lovelace card for **smart shower toilets** (Geberit AquaClean, TO
 | <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/toto.png" alt="TOTO" width="16"> | [TOTO Washlet](https://github.com/dudeofawesome/home-assistant-toto-washlet) | Infrared: showers, dryer, flushes, lid, odour extraction, levels, bowl light |
 | <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/toto.png" alt="TOTO" width="16"> | [Toto Washlet IR](https://github.com/alvinchen1/totowashletir) | Infrared: showers, dryer, flushes, cleaning |
 | <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/alpha-bidet.png" alt="Alpha Bidet" width="16"> | [Alpha Bidet Infrared](https://www.home-assistant.io/integrations/alpha_bidet_infrared/) (built in) | Infrared: showers, dryer, water and seat temperature |
-| | [Jomoo SQ9650](https://github.com/sxz799/jomoo_sq9650_ble) | Bluetooth: both flushes, lid, night light, seat heating, faults |
+| <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/jomoo.png" alt="JOMOO" width="16"> | [Jomoo SQ9650](https://github.com/sxz799/jomoo_sq9650_ble) | Bluetooth: both flushes, lid, night light, seat heating, faults |
 | | [Smart Bidet](https://github.com/sleikang/smart_bidet_ha) | Bluetooth, toilets seen as "Intelligence bidet": showers, dryer, flush, lid, cleaning, levels |
 
 The card was written from the code of these integrations: Geberit AquaClean is the most complete, and feedback on the others is welcome.
+
+What the card finds in each integration:
+
+| | Geberit | ViClean | Axent | Smart Toilet BLE | TOTO Washlet | Toto Washlet IR | Alpha Bidet | Jomoo | Smart Bidet |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Shower, lady shower | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | | ✓ |
+| Dryer | ✓ | | ✓ | ✓ | ✓ | ✓ | ✓ | | ✓ |
+| Stop | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | | ✓ |
+| Flush | ✓ | | ✓ | ✓ | ✓ | ✓ | | ✓ | ✓ |
+| Small flush | | | ✓ | ✓ | ✓ | ✓ | | ✓ | |
+| Lid | ✓ | | ✓ | ✓ | ✓ | | | ✓ | ✓ |
+| Odour extraction | ✓ | | | | ✓ | | | | |
+| Night light | ✓ | | ✓ | ✓ | ✓ | | | ✓ | ✓ |
+| Coloured light | ✓ | | | ✓ | | | | | |
+| Spray intensity | ✓ | ✓ | ✓ | ✓ | ✓ | | | | ✓ |
+| Spray arm position | ✓ | ✓ | ✓ | ✓ | ✓ | | | | ✓ |
+| Water temperature | ✓ | ✓ | ✓ | ✓ | ✓ | | ✓ | | ✓ |
+| Oscillating spray | ✓ | ✓ | | | | | | | ✓ |
+| Pulsating spray | | ✓ | | | | | | | ✓ |
+| Seat heating | ✓ | | ✓ | ✓ | ✓ | | ✓ | ✓ | ✓ |
+| Dryer settings | ✓ | | | ✓ | ✓ | | | | ✓ |
+| Automatic lid | ✓ | | ✓ | | ✓ | | | | ✓ |
+| Automatic flush | | | ✓ | ✓ | ✓ | | | ✓ | ✓ |
+| Energy saving | | | ✓ | ✓ | | | | | ✓ |
+| Descaling, filter | ✓ | | | | | | | | |
+| Spray arm cleaning | ✓ | | ✓ | ✓ | ✓ | ✓ | | | ✓ |
+| Errors | ✓ | | | | | | | ✓ | |
+| Someone seated | ✓ | | ✓ | | | | | ✓ | |
+| Tells its state | ✓ | Partly | Partly | | Partly | | | ✓ | ✓ |
+
+- **Tells its state**: the integration reads the toilet. Partly: some settings are only the last ones sent (the sprays of ViClean, for instance), and TOTO Washlet follows the remote when an infrared receiver is set in its options
+- Smart Toilet BLE has more or fewer commands with the protocol of the toilet
 
 What each Geberit model shows:
 
@@ -77,7 +134,7 @@ What each Geberit model shows:
 ## Prerequisites
 
 - Home Assistant 2024.8 or later
-- One of the [integrations above](#supported-integrations), with the toilet set in it
+- One of the [integrations above](#supported-integrations), with the toilet set in it. Some need a more recent Home Assistant than the card: 2025.1 for ViClean, 2026.6 or later for the infrared ones. Their own page tells it
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
@@ -130,26 +187,28 @@ show_presence: true
 type: custom:toilet-mini-card
 ```
 
-| Option | Type | Default | Description |
-|---|---|---|---|
-| `device` | string | The first toilet | The device of the toilet |
-| `show_presence` | boolean | `false` | Show that someone is seated, what is running, and the usage counters (see [Privacy](#privacy)) |
-| `settings` | string | `open` | The settings of the shower: `open`, `folded` or `none` |
-| `night_light` | string | `folded` | The night light: `open`, `folded` or `none` |
-| `more` | string | `folded` | The other settings: `open`, `folded` or `none` |
-| `usage` | string | `open` | The usage counters (Alba, with `show_presence`): `open`, `folded` or `none` |
-| `entities` | map | | YAML only: a role and its entity, for an entity the card does not find (see below) |
-| `title` | string | `Shower toilet` | Card title |
-| `show_title` | boolean | `true` | Show the title |
-| `show_subtitle` | boolean | `true` | The line under the title |
-| `navigation_path` | string | | A tap on the header opens this dashboard path |
-| `illustration` | boolean | `true` | The illustrated header (`false`: the classic header) |
-| `illustration_theme` | string | `auto` | `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
-| `animations` | boolean | `true` | The animations of the header |
-| `zoom` | boolean | `true` | Mini card: the zoom button |
-| `language` | string | Home Assistant's | Advanced: one of the [languages](#translations) |
+| Option | Card | Type | Default | Description |
+|---|---|---|---|---|
+| `device` | both | string | The first toilet | The device of the toilet |
+| `show_presence` | both | boolean | `false` | Show that someone is seated, what is running, and the usage counters (see [Privacy](#privacy)) |
+| `settings` | both | string | `open` | The settings of the shower: `open`, `folded` or `none` |
+| `night_light` | both | string | `folded` | The night light: `open`, `folded` or `none` |
+| `more` | both | string | `folded` | The other settings: `open`, `folded` or `none` |
+| `usage` | both | string | `open` | The usage counters (Alba, with `show_presence`): `open`, `folded` or `none` |
+| `entities` | both | map | | **YAML only**: a role and its entity, for an entity the card does not find (see below) |
+| `title` | both | string | `Shower toilet` | Card title |
+| `show_title` | both | boolean | `true` | Show the title |
+| `show_subtitle` | both | boolean | `true` | The line under the title |
+| `navigation_path` | both | string | | A tap on the header opens this dashboard path |
+| `illustration` | both | boolean | `true` | The illustrated header (`false`: the classic header) |
+| `illustration_theme` | both | string | `auto` | `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
+| `animations` | both | boolean | `true` | The animations of the header |
+| `zoom` | mini | boolean | `true` | The zoom button |
+| `language` | both | string | Home Assistant's | Advanced: one of the [languages](#translations) |
 
-Both cards take every option; the mini card uses the ones of its sections once zoomed in. Only `zoom` is its own.
+The mini card uses `settings`, `night_light`, `more` and `usage` once zoomed in.
+
+### Entities by role
 
 The entities are found by themselves, even renamed ids as long as their name is kept. For the others, `entities` gives them by role:
 
@@ -160,7 +219,39 @@ entities:
   descale_days: sensor.my_days_before_descaling
 ```
 
-The main roles: `seated`, `shower`, `lady`, `dryer` (what runs), `b_shower`, `b_lady`, `b_dryer`, `b_stop`, `b_flush`, `b_lid`, `b_odour` (the buttons), `pressure`, `position`, `temperature` (the settings), `descale_days`, `descale_last`, `filter_days`, `filter_last` (the care).
+The roles, by what they do:
+
+| Section | Roles |
+|---|---|
+| What the toilet tells | `seated`, `shower`, `lady`, `dryer`, `running`, `flushing`, `lid_state`, `model` |
+| Commands (buttons) | `b_shower`, `b_lady`, `b_dryer`, `b_stop`, `b_flush`, `b_flush_small`, `b_odour` |
+| Lid | `b_lid` (one button), `b_lid_open` and `b_lid_close`, or `lid` (a list or a number) |
+| Night light | `light` (its mode), `b_light` (one button), `b_light_off`, `b_light_on`, `b_light_auto`, `brightness`, `color`, `ambient` (a light entity) |
+| Shower settings | `pressure`, `position`, `temperature` |
+| Other settings | `oscillation`, `lady_pressure`, `lady_position`, `seat`, `dryer_temperature`, `dryer_fan`, `rotation`, `pulsation`, `lid_open`, `lid_close`, `lid_sensor`, `auto_flush`, `auto_odour`, `auto_light`, `eco`, `nozzle_out` |
+| Care | `descale_days`, `descale_last`, `filter_days`, `filter_last`, `restricted`, `b_descale`, `b_clean`, `b_clean_stop`, `b_next`, `b_filter`, `update` |
+| Descaling under way | `descale_state`, `descale_min`, `descale_pct`, `b_confirm`, `b_later`, `b_cancel` |
+| Errors (binary sensors) | `e_power`, `e_heater`, `e_level`, `e_user`, `e_pump`, `e_arm`, `e_service`, `e_descaling`, `e_fault` |
+| Usage | `uses`, `showers`, `descalings` |
+
+A setting can be a `number`, a `select` or a `switch`: the card steps through a list and turns a switch on or off.
+
+### A reminder before the descaling
+
+A card only shows while it is open: for a message on the phone, an automation next to it.
+
+```yaml
+automation:
+  - alias: Toilet to descale
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.geberit_aquaclean_days_until_next_descale
+        below: 8
+    actions:
+      - action: notify.notify
+        data:
+          message: "The toilet is to be descaled within a week"
+```
 
 ## Privacy
 
@@ -234,12 +325,20 @@ The button at the top right opens the full card in place; a second press folds i
 
 - **A few seconds late**: the Geberit integration reads the toilet over Bluetooth every 30 seconds by default, so the card follows with that delay
 - **Commands**: the buttons of the integration. On Geberit and Axent, the shower, the lady shower and the dryer only work once someone is seated: the toilet decides, not the card
-- **Infrared**: a Washlet or an Alpha Bidet tells nothing back. The levels are the last ones sent from Home Assistant, not those of the remote; one never sent shows a dash, and *+* gives it its first value
+- **Infrared**: a Washlet or an Alpha Bidet tells nothing back. The levels are the last ones sent from Home Assistant, not those of the remote (unless TOTO Washlet has an infrared receiver); one never sent shows a dash, and *+* gives it its first level
 - **Flush and odour extraction**: on most toilets, no entity tells that they run. The header shows them for a few seconds after a press in the card, and only there
 - **Lid**: its position is known on Axent and Jomoo alone, and drawn with `show_presence: true`. Elsewhere it is drawn open while something runs
-- **Settings**: several presses in a row are sent once, and shown at once while the toilet is read again
+- **Settings**: several presses in a row are sent once, and shown at once while the toilet is read again. If Home Assistant refuses one, the card goes back to the value of the toilet
 - **Night light**: the header shows it when it is set to *On*, in its colour when it is known. In *When near*, nothing tells whether it is lit. Geberit says that a change of colour or brightness sometimes needs the toilet switched off for 30 seconds
 - **Descaling, cleaning, filter**: asked twice, the second press within four seconds
+
+### If something is missing
+
+- **No shower toilet found**: check in **Settings → Devices & services** that the toilet has its device and that its entities are not hidden, then choose it with `device`
+- **A command or a setting is missing**: its entity is disabled, hidden, or does not exist on this model. Enable it on the page of the device, or give it with [`entities`](#entities-by-role)
+- **The shower button does nothing**: on Geberit and Axent, someone has to be seated
+- **The status always says *Ready***: that is the [privacy](#privacy) of the card; `show_presence: true` shows the rest
+- **A brand or a model is not handled**: open an [issue](https://github.com/juju35/ha-toilet-card/issues) with the integration and the list of its entities
 
 ## Development
 

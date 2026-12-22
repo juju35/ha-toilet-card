@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.1 - 2026-12-23
+
+### Fixes
+- **TOTO Washlet**: the settings could not be changed until each one had been set elsewhere in Home Assistant.
+- A setting refused by Home Assistant goes back to the value of the toilet, instead of showing the new one for 45 seconds.
+- A setting never sent starts at its first level.
+- *Small flush* lights up when it is pressed, not *Flush*.
+- The header says the word of a setting chosen in a list ("40 °C"), not its rank.
+- A scale of two steps is no longer shown as an on / off button.
+- A list of figures that do not follow each other only sends its own options.
+
+### Performance
+- The entities of the toilet are picked once, not at every update of Home Assistant.
+
 ## 1.1.0 - 2026-12-22
 
 ### Features

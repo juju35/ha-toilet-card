@@ -56,7 +56,8 @@ test("discovery: the first toilet, the chosen device, the entities of the YAML, 
   assert.equal(tl.tlDiscover(hass, {}).ids.b_lid, "button.geberit_aquaclean_toggle_lid");
   assert.equal(tl.tlDiscover(hass, { device: "two" }).ids.seated, "binary_sensor.geberit_aquaclean_user_sitting_2");
   assert.equal(tl.tlDiscover(hass, { entities: { shower: "binary_sensor.mine", nothing: "" } }).ids.shower, "binary_sensor.mine");
-  hass.entities["button.geberit_aquaclean_toggle_lid"].hidden = true;
+  // Home Assistant gives a new registry when an entity changes.
+  hass.entities = { ...hass.entities, "button.geberit_aquaclean_toggle_lid": { ...hass.entities["button.geberit_aquaclean_toggle_lid"], hidden: true } };
   assert.equal(tl.tlDiscover(hass, {}).ids.b_lid, undefined);
   assert.equal(state([]), "none");
 });
@@ -333,4 +334,54 @@ test("other brands draw in every language, with only what they have", () => {
       assert.doesNotMatch(out, /undefined|NaN|\[object|\{\w+\}|Invalid/, `${p} ${language}`);
       if (p !== "axent_toilet") assert.ok(!out.includes('class="mut note"'), p);
     }
+});
+
+test("a toilet that keeps its settings unknown until the first one can still be set", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const hass = makeHass(brand("toto_washlet"));
+  const card = make("toilet-card", {}, hass);
+  assert.doesNotMatch(html(card), /data-role="pressure" data-by="1"[^>]*disabled/);
+  card._step("pressure", 1);
+  card._send("pressure");
+  assert.equal(hass.calls[0][2].option, "1");
+});
+
+test("a scale of two steps is not an on / off button", () => {
+  const card = make("toilet-card", { more: "open" }, makeHass(brand("smart_toilet_ble", { "number.seat_temp": ["2", { min: 1, max: 2, step: 1 }] })));
+  assert.doesNotMatch(html(card), /role="switch"[^>]*data-role="seat"/);
+  assert.match(html(card), /2 of 2/);
+});
+
+test("figures with holes are words: only real options are sent", () => {
+  const st = { entity_id: "select.x", state: "30", attributes: { options: ["off", "30", "60"] } };
+  assert.equal(tl.tlLevel(st, tl.ilGone).max, 2);
+  assert.equal(tl.tlSetting(st, 2)[2].option, "60");
+  const zero = { entity_id: "select.x", state: "1", attributes: { options: ["0", "1", "2"] } };
+  assert.equal(tl.tlSetting(zero, 0)[2].option, "0");
+});
+
+test("the button pressed is the one that lights up: small flush, not flush", () => {
+  const card = make("toilet-card", {}, makeHass(brand("axent_toilet")));
+  card._command("flush_small");
+  assert.match(html(card), /data-cmd="flush_small"[^>]*aria-pressed="true"/);
+  assert.match(html(card), /data-cmd="flush"[^>]*aria-pressed="false"/);
+  assert.equal(card._items.state, "flush");
+});
+
+test("a setting refused goes back to what the toilet says", async () => {
+  const hass = makeHass();
+  hass.callService = () => Promise.reject(new Error("no answer"));
+  const card = make("toilet-card", {}, hass);
+  const before = card._items.now("pressure");
+  card._step("pressure", -1);
+  assert.equal(card._items.now("pressure"), before - 1);
+  card._send("pressure");
+  await new Promise((r) => setImmediate(r));
+  assert.equal(card._items.now("pressure"), before);
+});
+
+test("the header says the word of a list, not its rank", () => {
+  const card = make("toilet-card", SEEN, makeHass(brand("smart_bidet", { "sensor.工作状态": "烘干" })));
+  assert.match(html(card), /40 ℃/);
+  assert.doesNotMatch(html(card).split("</svg>").at(-1).split("acts")[0], /Dryer temperature 1</);
 });
