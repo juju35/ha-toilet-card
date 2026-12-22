@@ -1,5 +1,5 @@
 /**
- * toilet-card / toilet-mini-card: a smart shower toilet (Geberit AquaClean), illustrated. Its commands first, the
+ * toilet-card / toilet-mini-card: a smart shower toilet, illustrated: Geberit AquaClean and other brands. Its commands first, the
  * settings of the shower, then its care: descaling and filter. Whether someone is there is only shown when asked for.
  * https://github.com/juju35/ha-toilet-card
  */
@@ -18,6 +18,7 @@ const TL_COMMANDS = [
   ["dryer", "mdi:hair-dryer", "amber"],
   ["stop", "mdi:stop-circle-outline", "grey"],
   ["flush", "mdi:toilet", "blue"],
+  ["flush_small", "mdi:water-outline", "blue"],
   ["lid", "mdi:arrow-up-down", "grey"],
   ["odour", "mdi:air-filter", "green"],
 ];
@@ -65,9 +66,10 @@ class ToiletCard extends IlCard {
     if (this._ask && this._ask.until <= now) this._ask = null;
     const m = tlModel({ hass: this._hass, config: this._config, just: this._just, now, gone: ilGone });
     // The toilet now says what was asked for: its own value counts again.
-    for (const [role, w] of Object.entries(this._want)) if (m.value(role) === w.v && !this._sending?.[role]) delete this._want[role];
-    m.now = (role) => this._want[role]?.v ?? m.value(role);
+    for (const [role, w] of Object.entries(this._want)) if (m.level(role).v === w.v && !this._sending?.[role]) delete this._want[role];
+    m.now = (role) => this._want[role]?.v ?? m.level(role).v;
     m.light = m.now("light");
+    m.lit = m.light === 1 || !!m.lamp;
     const left = [...Object.values(this._just), ...Object.values(this._want).map((w) => w.until), this._ask?.until].filter(Boolean).map((t) => t - now);
     if (left.length) this._wake(Math.min(...left));
     return m;
@@ -80,25 +82,40 @@ class ToiletCard extends IlCard {
   _command(role) {
     const m = this._items;
     if (role === "light") return this._light(m);
+    if (role === "lid" && !m.ids.b_lid) return this._lid(m);
     this._press(m, role);
-    if (role === "flush" || role === "odour") this._just = { ...this._just, [role]: Date.now() + TL_SHOW };
+    if (role === "stop") this._just = {};
+    const show = role === "flush_small" ? "flush" : role;
+    if (show === "flush" || role === "odour" || (m.shown && TL_SEATED.includes(role) && !m.tells(role))) this._just = { ...this._just, [show]: Date.now() + TL_SHOW };
     this._again();
   }
 
   // Off, when someone comes near, on: one press each. A toilet with a single button just gets the press.
   _light(m) {
-    if (!m.ids.b_light_on) return this._press(m, "light");
+    if (!m.ids.b_light_on) {
+      if (m.ids.light) return this._set("light", m.light === 0 && m.level("light").max > 1 ? 2 : m.light === 1 ? 0 : 1);
+      if (m.ids.b_light) return this._press(m, "light");
+      return rcCall(this._hass, "light", "toggle", { entity_id: m.ids.ambient });
+    }
     const v = m.light === 0 && m.ids.b_light_auto ? 2 : m.light === 1 ? 0 : 1;
     this._press(m, ["light_off", "light_on", "light_auto"][v]);
     if (m.ids.light) this._want = { ...this._want, light: { v, until: Date.now() + TL_HOLD } };
     this._again();
   }
 
+  // Down when it is up, else up. A toilet that does not tell gets one, then the other.
+  _lid(m) {
+    if (m.ids.lid) return this._set("lid", m.now("lid") > 0 ? 0 : m.level("lid").max);
+    this._up = !(m.lid ?? this._up);
+    this._press(m, this._up ? "lid_open" : "lid_close");
+  }
+
   _step(role, by) {
     const m = this._items;
-    const from = m.now(role);
+    const { min, max } = m.level(role);
+    const from = m.now(role) ?? (m.assumed(role) ? min : null);
     if (from == null) return;
-    const v = Math.min(m.max(role), Math.max(m.min(role), from + by));
+    const v = Math.min(max, Math.max(min, from + by));
     if (v !== from) this._set(role, v);
   }
 
@@ -106,15 +123,15 @@ class ToiletCard extends IlCard {
     const m = this._items;
     this._want = { ...this._want, [role]: { v, until: Date.now() + TL_HOLD } };
     clearTimeout(this._sending?.[role]?.timer);
-    this._sending = { ...this._sending, [role]: { v, id: m.ids[role], timer: setTimeout(() => this._send(role), TL_SEND) } };
+    this._sending = { ...this._sending, [role]: { action: tlSetting(m.entity(role), v), timer: setTimeout(() => this._send(role), TL_SEND) } };
     this._again();
   }
 
   _send(role) {
-    const { v, id, timer } = this._sending[role];
+    const { action, timer } = this._sending[role];
     clearTimeout(timer);
     delete this._sending[role];
-    rcCall(this._hass, "number", "set_value", { entity_id: id, value: v });
+    rcCall(this._hass, ...action);
   }
 
   // What cannot be undone is asked twice: the button says so for a few seconds.
@@ -130,10 +147,14 @@ class ToiletCard extends IlCard {
   }
 
   _scene(m, night, uid) {
-    const n = (role, none) => m.now(role) ?? none;
+    // A level brought to the 0 to 4 of the drawing.
+    const n = (role, none) => {
+      const { min, max } = m.level(role);
+      return m.now(role) == null || max === min ? none : ((m.now(role) - min) / (max - min)) * 4;
+    };
     const lady = m.state === "lady" ? "lady_" : "";
-    const light = m.light === 1 ? TL_COLORS[n("color", 0)] || TL_COLORS[0] : null;
-    return tlScene(m.state, { light, glow: n("brightness", 3), power: n(`${lady}pressure`, 2), reach: n(`${lady}position`, 2), warm: n("seat", 0) > 0 }, night, uid);
+    const light = m.lamp?.color || (m.lit ? TL_COLORS[m.now("color") ?? 1] || TL_COLORS[1] : null);
+    return tlScene(m.state, { light, glow: m.lamp?.glow ?? n("brightness", 3), lid: m.shown ? m.lid : null, power: n(`${lady}pressure`, 2), reach: n(`${lady}position`, 2), warm: n("seat", 0) > 0 }, night, uid);
   }
 
   _status(m) {
@@ -160,7 +181,7 @@ class ToiletCard extends IlCard {
     if (m.state === "lady") return level("lady_pressure") || this._t("lady");
     if (m.state === "dryer") return level("dryer_temperature") || m.model;
     if (m.state === "busy") return this._t("seated");
-    if (m.light === 1) return this._t("lit");
+    if (m.lit) return this._t("lit");
     return m.descale ? `${this._t("descale")} · ${this._due(m.descale)}` : m.model;
   }
 
@@ -170,27 +191,32 @@ class ToiletCard extends IlCard {
   }
 
   _commands(m) {
-    const rows = TL_COMMANDS.filter(([r]) => m.ids[`b_${r}`]).map(([role, icon, tone]) => {
+    const has = (r) => m.ids[`b_${r}`] || (r === "lid" && (m.ids.lid || m.ids.b_lid_open));
+    const rows = TL_COMMANDS.filter(([r]) => has(r)).map(([role, icon, tone]) => {
       const on = m.doing === role || !!this._just[role];
       // A greyed button would tell that nobody is there: only when the card may tell it.
-      const off = m.shown ? !m.usable(`b_${role}`) : false;
+      const off = m.shown && m.ids[`b_${role}`] ? !m.usable(`b_${role}`) : false;
       return this._act(role, icon, tone, on, this._t(role), "", off);
     });
-    if (m.ids.b_light || m.ids.b_light_on) rows.push(this._act("light", "mdi:lightbulb-night-outline", "cyan", m.light === 1, this._t("light"), m.light == null ? "" : this._t(["off", "on", "auto"][m.light] || "on")));
+    if (m.ids.b_light || m.ids.b_light_on || m.ids.light || m.ids.ambient) rows.push(this._act("light", "mdi:lightbulb-night-outline", "cyan", m.lit, this._t("light"), m.light == null ? "" : this._t(["off", "on", "auto"][m.light] || "on")));
     if (!rows.length) return "";
-    const hint = TL_SEATED.some((r) => m.ids[`b_${r}`]) && !m.seated ? `<div class="mut note">${rcEsc(this._t("once_seated"))}</div>` : "";
+    const hint = m.needsSeat && TL_SEATED.some((r) => m.ids[`b_${r}`]) && !m.seated ? `<div class="mut note">${rcEsc(this._t("once_seated"))}</div>` : "";
     return `<div class="acts n${Math.min(rows.length, 4)}">${rows.join("")}</div>${hint}`;
   }
 
   _setting(m, role) {
     const v = m.now(role);
-    const [min, max] = [m.min(role), m.max(role)];
+    const { min, max, options } = m.level(role);
+    // A list keeps its own words, in the language of Home Assistant.
+    const word = v == null || !options ? "" : (this._hass.formatEntityState?.(m.entity(role), options[v]) ?? options[v]);
     const name = this._t(role);
+    // On or off: one button.
+    if (max - min === 1 && !word) return `<div class="set"><span class="cn sv">${rcEsc(name)}</span><button class="btn tg" role="switch" aria-checked="${v === 1}" aria-label="${rcEsc(name)}" data-role="${role}" data-by="${v === 1 ? -1 : 1}" data-k="${role}tg"${v == null && !m.assumed(role) ? " disabled" : ""}>${rcEsc(v == null ? "–" : this._t(v ? "on" : "off"))}</button></div>`;
     const tone = /temperature|seat|fan/.test(role) ? "amber" : "blue";
-    const text = v == null ? "–" : max - min === 1 ? this._t(v ? "on" : "off") : this._t("of", { n: this._fmt(v), m: this._fmt(max) });
-    const bars = Array.from({ length: Math.max(1, max - min) }, (_, i) => `<i${v != null && i < v - min ? ' class="on"' : ""}></i>`).join("");
+    const text = v == null ? "–" : word || this._t("of", { n: this._fmt(v), m: this._fmt(max) });
+    const bars = Array.from({ length: Math.max(1, max - min + (min > 0 ? 1 : 0)) }, (_, i) => `<i${v != null && i < v - min + (min > 0 ? 1 : 0) ? ' class="on"' : ""}></i>`).join("");
     const button = (by, icon, key, off) => `<button class="stp" data-role="${role}" data-by="${by}" data-k="${role}${by}" aria-label="${rcEsc(this._t(key, { name }))}"${off ? " disabled" : ""}><ha-icon icon="${icon}"></ha-icon></button>`;
-    return `<div class="set t-${tone}">${button(-1, "mdi:minus", "less", v == null || v <= min)}<div class="sv"><div class="sn"><span class="cn">${rcEsc(name)}</span><span class="mut">${rcEsc(text)}</span></div><div class="bars">${bars}</div></div>${button(1, "mdi:plus", "plus", v == null || v >= max)}</div>`;
+    return `<div class="set t-${tone}">${button(-1, "mdi:minus", "less", v == null || v <= min)}<div class="sv"><div class="sn"><span class="cn">${rcEsc(name)}</span><span class="mut">${rcEsc(text)}</span></div><div class="bars">${bars}</div></div>${button(1, "mdi:plus", "plus", v == null ? !m.assumed(role) : v >= max)}</div>`;
   }
 
   _settings(m) {
@@ -265,10 +291,10 @@ class ToiletCard extends IlCard {
   }
 
   _parts(m) {
-    const { ids, value, max, min, usable, now, ...rest } = m;
+    const { ids, level, assumed, entity, tells, usable, now, lid, ...rest } = m;
     // What only works once seated is left out while the card keeps it to itself.
     const roles = Object.keys(ids).map((r) => [r, now(r), m.shown || !TL_SEATED.includes(r.slice(2)) ? usable(r) : null]);
-    return [rest, roles, this._just, this._ask?.role, this._cleaning > Date.now(), this._open_settings, this._open_night_light, this._open_more, this._open_usage, this._night(), this._dark(), new Date().toDateString()];
+    return [rest, m.shown ? lid : null, roles, this._just, this._ask?.role, this._cleaning > Date.now(), this._open_settings, this._open_night_light, this._open_more, this._open_usage, this._night(), this._dark(), new Date().toDateString()];
   }
 
   _draw(m) {
@@ -295,7 +321,7 @@ class ToiletCard extends IlCard {
     .act ha-icon { --mdc-icon-size: 22px; } .act span { max-width: 100%; overflow-wrap: anywhere; } .act small { font-size: 11px; font-weight: 500; color: var(--secondary-text-color); }
     .act:hover { background: color-mix(in srgb, var(--t) 8%, transparent); }
     .act[aria-pressed="true"] { border-color: var(--t); color: color-mix(in srgb, var(--t) 75%, var(--primary-text-color)); font-weight: 600; }
-    .act:disabled, .stp:disabled { cursor: default; opacity: .45; background: none; }
+    .act:disabled, .stp:disabled, .tg:disabled { cursor: default; opacity: .45; background: none; }
     .act:focus-visible, .stp:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
     .acts.n1 .act { flex-direction: row; gap: 8px; min-height: 44px; }
     .note { margin: 6px 2px 0; }
@@ -304,6 +330,7 @@ class ToiletCard extends IlCard {
     .set { display: flex; align-items: center; gap: 10px; } .sv { flex: 1; min-width: 0; } .sn { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 5px; } .sn .mut { flex: none; }
     .stp { all: unset; flex: none; cursor: pointer; box-sizing: border-box; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--primary-text-color); border: 1px solid color-mix(in srgb, var(--primary-text-color) 18%, transparent); }
     .stp ha-icon { --mdc-icon-size: 18px; } .stp:hover { background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
+    .tg { flex: none; min-width: 72px; } .tg[aria-checked="true"] { border-color: var(--green); color: color-mix(in srgb, var(--green) 75%, var(--primary-text-color)); font-weight: 600; }
     .bars { display: flex; gap: 4px; } .bars i { flex: 1; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--primary-text-color) 14%, transparent); } .bars i.on { background: var(--t); }
     .dots { display: flex; justify-content: space-between; gap: 6px; padding: 2px; }
     .dot { all: unset; cursor: pointer; flex: none; box-sizing: border-box; width: 34px; height: 34px; border-radius: 50%; background: var(--d); border: 1px solid color-mix(in srgb, var(--primary-text-color) 30%, transparent); }
@@ -330,7 +357,7 @@ class ToiletCard extends IlCard {
 
 const tlSchema = (booleans) => (lang) => [
   { name: "title", selector: { text: {} } },
-  { name: "device", selector: { device: { integration: "geberit_aquaclean" } } },
+  { name: "device", selector: { device: { filter: TL_PLATFORMS.map((integration) => ({ integration })) } } },
   { name: "navigation_path", selector: { navigation: {} } },
   ...["settings", "night_light", "more", "usage"].map((key) => ilSelect(TL_I18N, lang, key, ["open", "folded", "none"], "fold")),
   ...rcBooleans(...booleans),
