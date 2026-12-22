@@ -15,6 +15,8 @@
 <p align="center">
   <a href="https://www.geberit.com"><img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/geberit.png" alt="Geberit AquaClean" height="48"></a>
   <a href="https://www.toto.com"><img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/toto.png" alt="TOTO" height="48"></a>
+  <a href="https://www.villeroy-boch.com"><img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/villeroy-boch.png" alt="Villeroy &amp; Boch" height="48"></a>
+  <a href="https://www.axentbath.com"><img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/axent.png" alt="Axent" height="48"></a>
   <a href="https://www.home-assistant.io/integrations/alpha_bidet_infrared/"><img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/alpha-bidet.png" alt="Alpha Bidet" height="48"></a>
   <a href="https://www.jomoo.com"><img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/jomoo.png" alt="JOMOO" height="48"></a>
 </p>
@@ -75,8 +77,8 @@ An illustrated Lovelace card for **smart shower toilets** (Geberit AquaClean, TO
 | | Integration | What the cards show |
 |:---:|---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/geberit-icon.png" alt="Geberit AquaClean" width="16"> | [Geberit AquaClean](https://github.com/jens62/geberit-aquaclean) | Mera Comfort, Mera Classic, Sela, Alba and the other models it reads: each one with its own commands and settings |
-| | [Villeroy & Boch ViClean](https://github.com/kolomiichenko/ha-viclean) | Bluetooth: rear and lady shower, intensity, position, temperature, the sprays, the nozzle out for cleaning |
-| | [Axent](https://github.com/kaattz/ha-axent) | Bluetooth: showers, dryer, both flushes, lid, night light, cleaning, seat heating and the automatic functions |
+| <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/villeroy-boch.png" alt="Villeroy &amp; Boch" width="16"> | [Villeroy & Boch ViClean](https://github.com/kolomiichenko/ha-viclean) | Bluetooth: rear and lady shower, intensity, position, temperature, the sprays, the nozzle out for cleaning |
+| <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/axent.png" alt="Axent" width="16"> | [Axent](https://github.com/kaattz/ha-axent) | Bluetooth: showers, dryer, both flushes, lid, night light, cleaning, seat heating and the automatic functions |
 | | [Smart Toilet BLE](https://github.com/rafal83/ha-smart-toilet-ble) | Bluetooth, generic toilets (DM and SKS protocols): showers, dryer, flushes, lid, night light and coloured lamp, levels |
 | <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/toto.png" alt="TOTO" width="16"> | [TOTO Washlet](https://github.com/dudeofawesome/home-assistant-toto-washlet) | Infrared: showers, dryer, flushes, lid, odour extraction, levels, bowl light |
 | <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/toto.png" alt="TOTO" width="16"> | [Toto Washlet IR](https://github.com/alvinchen1/totowashletir) | Infrared: showers, dryer, flushes, cleaning |
