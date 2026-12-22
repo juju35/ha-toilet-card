@@ -179,7 +179,7 @@ class ToiletCard extends IlCard {
     if (m.ids.b_light || m.ids.b_light_on) rows.push(this._act("light", "mdi:lightbulb-night-outline", "cyan", m.light === 1, this._t("light"), m.light == null ? "" : this._t(["off", "on", "auto"][m.light] || "on")));
     if (!rows.length) return "";
     const hint = TL_SEATED.some((r) => m.ids[`b_${r}`]) && !m.seated ? `<div class="mut note">${rcEsc(this._t("once_seated"))}</div>` : "";
-    return `<div class="acts n${rows.length < 4 ? rows.length : 4}">${rows.join("")}</div>${hint}`;
+    return `<div class="acts n${Math.min(rows.length, 4)}">${rows.join("")}</div>${hint}`;
   }
 
   _setting(m, role) {
