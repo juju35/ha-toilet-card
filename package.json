@@ -1,0 +1,27 @@
+{
+  "name": "ha-toilet-card",
+  "version": "1.0.0",
+  "description": "Lovelace card for smart shower toilets in Home Assistant: Geberit AquaClean status, shower, dryer, lid, light and descaling",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/juju35/ha-toilet-card.git"
+  },
+  "bugs": {
+    "url": "https://github.com/juju35/ha-toilet-card/issues"
+  },
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs && node --check dist/ha-toilet-card.js",
+    "test": "node --test test/*.test.mjs",
+    "screenshots": "npm run build && node scripts/screenshots/toilet.mjs && node scripts/screenshots/animations.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@mdi/js": "^7.4.47",
+    "acorn": "^8.19.2",
+    "css-tree": "^3.2.1",
+    "playwright": "^1.66.1"
+  }
+}
