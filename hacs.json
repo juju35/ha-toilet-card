@@ -1,0 +1,7 @@
+{
+  "name": "Toilet Card",
+  "render_readme": true,
+  "content_in_root": false,
+  "filename": "ha-toilet-card.js",
+  "homeassistant": "2024.8.0"
+}
