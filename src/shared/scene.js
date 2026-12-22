@@ -76,11 +76,11 @@ const TL_OPEN = ["busy", "shower", "lady", "dryer", "flush", "odour", "descaling
 const TL_LED = { error: "#ff5a4a", dryer: "#f6a32a", descaling: "#f6a32a", shower: "#23a6e0", lady: "#23a6e0", flush: "#23a6e0", cleaning: "#23a6e0", none: "#8b9aa0", offline: "#8b9aa0" };
 
 // `look`: { light: the colour of the night light when it is on, glow: its brightness (0 to 4), power and reach of the jet,
-// warm: the seat is heated }.
+// warm: the seat is heated, lid: up when the toilet tells it }.
 export const tlScene = (state, look, night, uid) => {
   const k = new Ink(`${uid}s`);
   const { light } = look;
-  const open = TL_OPEN.includes(state);
+  const open = TL_OPEN.includes(state) || look.lid === true;
   const line = night ? "#40525a" : "#8fa3a9";
   const china = k.lg(night ? ["#dfe7e8", "#8fa0a6"] : ["#ffffff", "#ccd8dc"]);
   const flush = state === "flush";

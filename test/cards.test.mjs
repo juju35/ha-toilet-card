@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { ALBA, makeHass, MERA, NOW, toilet } from "./hass.mjs";
+import { ALBA, BRANDS, brand, makeHass, MERA, NOW, toilet } from "./hass.mjs";
 import { fakeNode, load } from "./load.mjs";
 
 const tl = load({ now: NOW });
@@ -53,11 +53,11 @@ test("roles: a second toilet, and an entity whose id was changed", () => {
 
 test("discovery: the first toilet, the chosen device, the entities of the YAML, never the hidden ones", () => {
   const hass = makeHass([...toilet(MERA), ...toilet(ALBA, {}, { device: "two", end: "_2" })]);
-  assert.equal(tl.tlDiscover(hass, {}).b_lid, "button.geberit_aquaclean_toggle_lid");
-  assert.equal(tl.tlDiscover(hass, { device: "two" }).seated, "binary_sensor.geberit_aquaclean_user_sitting_2");
-  assert.equal(tl.tlDiscover(hass, { entities: { shower: "binary_sensor.mine", nothing: "x.y" } }).shower, "binary_sensor.mine");
+  assert.equal(tl.tlDiscover(hass, {}).ids.b_lid, "button.geberit_aquaclean_toggle_lid");
+  assert.equal(tl.tlDiscover(hass, { device: "two" }).ids.seated, "binary_sensor.geberit_aquaclean_user_sitting_2");
+  assert.equal(tl.tlDiscover(hass, { entities: { shower: "binary_sensor.mine", nothing: "" } }).ids.shower, "binary_sensor.mine");
   hass.entities["button.geberit_aquaclean_toggle_lid"].hidden = true;
-  assert.equal(tl.tlDiscover(hass, {}).b_lid, undefined);
+  assert.equal(tl.tlDiscover(hass, {}).ids.b_lid, undefined);
   assert.equal(state([]), "none");
 });
 
@@ -204,4 +204,133 @@ test("what comes from the YAML or the toilet is never read as HTML", () => {
   const list = toilet(MERA, { "sensor.model": "<img src=x>", [B("user_sitting")]: "unavailable", [B("ble_connected")]: ["off", { error_hint: "<i>hint</i>" }] });
   assert.doesNotMatch(html(make("toilet-card", { title: "<b>x</b>" }, makeHass(list))), /<img|<b>x|<i>hint/);
   assert.match(html(make("toilet-card", {}, makeHass(list))), /&lt;i&gt;hint/);
+});
+
+// ── The other brands ─────────────────────────────────────────────────────────
+const PLATFORMS = Object.keys(BRANDS);
+const at = (platform, config = {}, values = {}) => {
+  const hass = makeHass(brand(platform, values));
+  return { hass, card: make("toilet-card", config, hass) };
+};
+const sent = (hass) => hass.calls.map(([d, s, x]) => [`${d}.${s}`, x.option ?? x.value ?? tail(x.entity_id)]);
+const tail = (id) => id.split(".wc_")[1];
+
+test("every other brand has a mock, and is found with its shower or its flush", () => {
+  assert.deepEqual([...PLATFORMS, "geberit_aquaclean"].sort(), json(tl.TL_PLATFORMS).sort());
+  for (const p of PLATFORMS) {
+    const { ids } = tl.tlDiscover(makeHass(brand(p)), {});
+    assert.ok(ids.b_shower || ids.b_flush, p);
+    assert.equal(new Set(Object.values(ids)).size, Object.values(ids).length, p);
+  }
+});
+
+test("no role is left without its entity in the mocks: a wrong key would hide a command", () => {
+  const known = { viclean: 11, axent_toilet: 19, smart_toilet_ble: 20, toto_washlet: 17, toto_washlet_ir: 7, alpha_bidet_infrared: 6, jomoo_sq9650_ble: 12, smart_bidet: 22 };
+  for (const p of PLATFORMS) assert.equal(Object.keys(tl.tlDiscover(makeHass(brand(p)), {}).ids).length, known[p], p);
+});
+
+test("levels: a number by its steps, a list of figures or of words, a switch", () => {
+  const level = (id, state, attributes) => {
+    const { v, min, max } = tl.tlLevel({ entity_id: id, state, attributes }, tl.ilGone);
+    return [v, min, max];
+  };
+  assert.deepEqual(level("number.a", "60", { min: 0, max: 100, step: 20 }), [3, 0, 5]);
+  assert.deepEqual(level("number.a", "2", { min: 1, max: 5, step: 1 }), [2, 1, 5]);
+  assert.deepEqual(level("select.a", "4", { options: ["1", "2", "3", "4", "5"] }), [4, 1, 5]);
+  assert.deepEqual(level("select.a", "off", { options: ["off", "1", "2"] }), [0, 0, 2]);
+  assert.deepEqual(level("select.a", "medium", { options: ["off", "low", "medium", "high"] }), [2, 0, 3]);
+  assert.deepEqual(level("switch.a", "on", {}), [1, 0, 1]);
+  assert.deepEqual(level("number.a", "unknown", { min: 0, max: 4 }), [null, 0, 4]);
+});
+
+test("a level set gives back what was read, on every setting of every brand", () => {
+  for (const p of PLATFORMS)
+    for (const { state: st } of brand(p)) {
+      const { v } = tl.tlLevel(st, tl.ilGone);
+      if (!/^(number|select|switch)/.test(st.entity_id) || v == null) continue;
+      const [domain, service, data] = tl.tlSetting(st, v);
+      const back = domain === "switch" ? (service === "turn_on" ? "on" : "off") : String(data.option ?? data.value);
+      assert.equal(back, st.state, st.entity_id);
+    }
+});
+
+test("each kind of entity gets its own action", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const step = (p, role, by) => {
+    const { hass, card } = at(p);
+    card._step(role, by);
+    t.mock.timers.tick(700);
+    return sent(hass)[0];
+  };
+  assert.deepEqual(step("axent_toilet", "pressure", 1), ["select.select_option", "5"]);
+  assert.deepEqual(step("axent_toilet", "lid_open", 1), ["select.select_option", "full_open"]);
+  assert.deepEqual(step("smart_bidet", "pressure", -1), ["number.set_value", 40]);
+  assert.deepEqual(step("viclean", "rotation", 1), ["switch.turn_on", "rotate"]);
+  // Never read back from the toilet: the first press gives it a value.
+  assert.deepEqual(step("toto_washlet", "pressure", 1), ["select.select_option", "2"]);
+  assert.deepEqual(step("smart_toilet_ble", "temperature", 1), ["number.set_value", 1]);
+});
+
+test("the night light of a list, of a switch, of a button, and the lamp", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const light = (p, values) => {
+    const { hass, card } = at(p, {}, values);
+    card._command("light");
+    t.mock.timers.tick(700);
+    return sent(hass)[0];
+  };
+  assert.deepEqual(light("axent_toilet"), ["select.select_option", "on"]);
+  assert.deepEqual(light("toto_washlet"), ["switch.turn_on", "bowl_light"]);
+  assert.deepEqual(light("smart_toilet_ble"), ["button.press", "night_light"]);
+  assert.ok(html(at("smart_toilet_ble").card).includes("rgb(160,60,255)"));
+});
+
+test("the lid: a list, one button, or one to open and one to close", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const axent = at("axent_toilet");
+  axent.card._command("lid");
+  t.mock.timers.tick(700);
+  assert.deepEqual(sent(axent.hass)[0], ["select.select_option", "full_open"]);
+  const name = ({ hass }, i) => hass.states[hass.calls[i][2].entity_id].attributes.friendly_name;
+  const up = at("jomoo_sq9650_ble", {}, { "binary_sensor.盖板": "on" });
+  up.card._command("lid");
+  assert.match(name(up, 0), /翻盖关/);
+  const blind = at("smart_bidet");
+  blind.card._command("lid");
+  blind.card._command("lid");
+  assert.match(name(blind, 0), /翻盖/);
+  assert.match(name(blind, 1), /合盖/);
+});
+
+test("what runs: a program, an action, a flush; nothing without show_presence", () => {
+  const of = (p, values, config = SEEN) => model(brand(p, values), config).state;
+  const lady = { "binary_sensor.running": ["on", { program: "lady" }] };
+  assert.equal(of("viclean", lady), "lady");
+  assert.equal(of("viclean", lady, {}), "ready");
+  assert.equal(of("smart_bidet", { "sensor.工作状态": "烘干" }), "dryer");
+  assert.equal(of("smart_bidet", { "sensor.工作状态": "烘干" }, {}), "ready");
+  assert.equal(of("jomoo_sq9650_ble", { "binary_sensor.冲水": "on" }), "flush");
+  assert.equal(of("jomoo_sq9650_ble", { "binary_sensor.冲水": "on" }, {}), "ready");
+  assert.equal(of("jomoo_sq9650_ble", { "binary_sensor.故障": "on" }), "error");
+  assert.equal(of("alpha_bidet_infrared", Object.fromEntries(Object.keys(BRANDS.alpha_bidet_infrared).map((k) => [k, "unavailable"]))), "offline");
+});
+
+test("a toilet that tells nothing back shows what was pressed, only with show_presence", () => {
+  const seen = at("toto_washlet", SEEN);
+  seen.card._command("shower");
+  assert.match(html(seen.card), /lvl-shower/);
+  seen.card._command("stop");
+  assert.match(html(seen.card), /lvl-free/);
+  const quiet = at("toto_washlet");
+  quiet.card._command("shower");
+  assert.match(html(quiet.card), /lvl-ready/);
+});
+
+test("other brands draw in every language, with only what they have", () => {
+  for (const p of PLATFORMS)
+    for (const language of Object.keys(tl.TL_I18N)) {
+      const out = html(at(p, { ...SEEN, language, more: "open", night_light: "open" }).card);
+      assert.doesNotMatch(out, /undefined|NaN|\[object|\{\w+\}|Invalid/, `${p} ${language}`);
+      if (p !== "axent_toilet") assert.ok(!out.includes('class="mut note"'), p);
+    }
 });

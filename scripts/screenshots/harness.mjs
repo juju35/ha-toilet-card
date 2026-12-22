@@ -123,6 +123,8 @@ export const mountCard = (page, { tag, hass, config, dark = false, open = null }
         language: hass.language,
         themes: { darkMode: dark },
         callService: async () => {},
+        // "half_open" → "Half open", as Home Assistant words the states.
+        formatEntityState: (st, state = st.state) => state.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()),
         ...(window.__ws ? { callWS: window.__ws } : {}),
       };
       document.getElementById("root").appendChild(el);

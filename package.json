@@ -1,7 +1,7 @@
 {
   "name": "ha-toilet-card",
-  "version": "1.0.0",
-  "description": "Lovelace card for smart shower toilets in Home Assistant: Geberit AquaClean status, shower, dryer, lid, light and descaling",
+  "version": "1.1.0",
+  "description": "Lovelace card for smart shower toilets in Home Assistant: Geberit AquaClean, TOTO, Villeroy & Boch, Axent… commands, settings and care",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/juju35/ha-toilet-card.git"

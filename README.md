@@ -14,9 +14,11 @@
 
 <p align="center">
   <a href="https://www.geberit.com"><img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/geberit.png" alt="Geberit AquaClean" height="48"></a>
+  <a href="https://www.toto.com"><img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/toto.png" alt="TOTO" height="48"></a>
+  <a href="https://www.home-assistant.io/integrations/alpha_bidet_infrared/"><img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/alpha-bidet.png" alt="Alpha Bidet" height="48"></a>
 </p>
 
-An illustrated Lovelace card for **smart shower toilets**: the commands, the settings of the shower, the night light, the descaling and the filter — without telling who is using it.
+An illustrated Lovelace card for **smart shower toilets** (Geberit AquaClean, TOTO Washlet, Villeroy & Boch ViClean, Axent, Alpha Bidet, Jomoo…): the commands, the settings of the shower, the night light, the descaling and the filter — without telling who is using it.
 
 [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-toilet-card&category=plugin)
 
@@ -31,10 +33,10 @@ An illustrated Lovelace card for **smart shower toilets**: the commands, the set
 
 ## Features
 
-- **Commands**: shower, lady shower, dryer, stop, flush, lid, odour extraction and night light — only those of your model
+- **Commands**: shower, lady shower, dryer, stop, flush, small flush, lid, odour extraction and night light — only those of your model
 - **Shower settings**: spray intensity, spray arm position and water temperature, step by step
 - **Night light**: off, on or when someone comes near, its brightness and its seven colours
-- **Other settings**, folded by default: oscillating spray, lady shower, seat heating, dryer, automatic lid
+- **Other settings**, folded by default: oscillating, rotating or pulsating spray, lady shower, seat heating, dryer, automatic lid, automatic flush, energy saving…
 - **Care**: the days left before the next descaling and the filter change, with the buttons to descale, to clean and to reset the filter, asked twice
 - **Descaling under way**: it comes first, with its step and its time left
 - **Errors** reported by the toilet, first on the card
@@ -48,8 +50,18 @@ An illustrated Lovelace card for **smart shower toilets**: the commands, the set
 | | Integration | What the cards show |
 |:---:|---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/geberit-icon.png" alt="Geberit AquaClean" width="16"> | [Geberit AquaClean](https://github.com/jens62/geberit-aquaclean) | Mera Comfort, Mera Classic, Sela, Alba and the other models it reads: each one with its own commands and settings |
+| | [Villeroy & Boch ViClean](https://github.com/kolomiichenko/ha-viclean) | Bluetooth: rear and lady shower, intensity, position, temperature, the sprays, the nozzle out for cleaning |
+| | [Axent](https://github.com/kaattz/ha-axent) | Bluetooth: showers, dryer, both flushes, lid, night light, cleaning, seat heating and the automatic functions |
+| | [Smart Toilet BLE](https://github.com/rafal83/ha-smart-toilet-ble) | Bluetooth, generic toilets (DM and SKS protocols): showers, dryer, flushes, lid, night light and coloured lamp, levels |
+| <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/toto.png" alt="TOTO" width="16"> | [TOTO Washlet](https://github.com/dudeofawesome/home-assistant-toto-washlet) | Infrared: showers, dryer, flushes, lid, odour extraction, levels, bowl light |
+| <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/toto.png" alt="TOTO" width="16"> | [Toto Washlet IR](https://github.com/alvinchen1/totowashletir) | Infrared: showers, dryer, flushes, cleaning |
+| <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/images/alpha-bidet.png" alt="Alpha Bidet" width="16"> | [Alpha Bidet Infrared](https://www.home-assistant.io/integrations/alpha_bidet_infrared/) (built in) | Infrared: showers, dryer, water and seat temperature |
+| | [Jomoo SQ9650](https://github.com/sxz799/jomoo_sq9650_ble) | Bluetooth: both flushes, lid, night light, seat heating, faults |
+| | [Smart Bidet](https://github.com/sleikang/smart_bidet_ha) | Bluetooth, toilets seen as "Intelligence bidet": showers, dryer, flush, lid, cleaning, levels |
 
-What each model shows:
+The card was written from the code of these integrations: Geberit AquaClean is the most complete, and feedback on the others is welcome.
+
+What each Geberit model shows:
 
 | | Mera Comfort | Mera Classic | Sela | Alba |
 |---|:---:|:---:|:---:|:---:|
@@ -65,7 +77,7 @@ What each model shows:
 ## Prerequisites
 
 - Home Assistant 2024.8 or later
-- The [Geberit AquaClean](https://github.com/jens62/geberit-aquaclean) integration, with the toilet set in it
+- One of the [integrations above](#supported-integrations), with the toilet set in it
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
@@ -177,6 +189,15 @@ A dashboard is often seen by the whole house. By default the card never tells th
 | <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/screenshots/toilet-narrow.png" alt="Narrow" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/screenshots/toilet-narrow-dark.png" alt="Narrow, dark" width="400"> |
 
+| Villeroy & Boch ViClean | Axent |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/screenshots/toilet-viclean.png" alt="Villeroy & Boch ViClean" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/screenshots/toilet-axent.png" alt="Axent" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/screenshots/toilet-viclean-dark.png" alt="Villeroy & Boch ViClean, dark" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/screenshots/toilet-axent-dark.png" alt="Axent, dark" width="400"> |
+
+| A toilet with a coloured lamp | The same, dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/screenshots/toilet-lamp.png" alt="Coloured lamp" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/screenshots/toilet-lamp-dark.png" alt="Coloured lamp, dark" width="400"> |
+
 | Ready, dark | Shower running, dark |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/screenshots/toilet-ready-dark.png" alt="Ready, dark" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-toilet-card/main/screenshots/toilet-shower-dark.png" alt="Shower running, dark" width="400"> |
@@ -211,12 +232,13 @@ The button at the top right opens the full card in place; a second press folds i
 
 ## How it works
 
-- **A few seconds late**: the integration reads the toilet over Bluetooth every 30 seconds by default, so the card follows with that delay
-- **Commands**: the buttons of the integration. The shower, the lady shower and the dryer only work once someone is seated: the toilet decides, not the card
-- **Flush and odour extraction**: no entity tells that they run. The header shows them for a few seconds after a press in the card, and only there
-- **Lid**: its position is not known either. It is drawn open while something runs
+- **A few seconds late**: the Geberit integration reads the toilet over Bluetooth every 30 seconds by default, so the card follows with that delay
+- **Commands**: the buttons of the integration. On Geberit and Axent, the shower, the lady shower and the dryer only work once someone is seated: the toilet decides, not the card
+- **Infrared**: a Washlet or an Alpha Bidet tells nothing back. The levels are the last ones sent from Home Assistant, not those of the remote; one never sent shows a dash, and *+* gives it its first value
+- **Flush and odour extraction**: on most toilets, no entity tells that they run. The header shows them for a few seconds after a press in the card, and only there
+- **Lid**: its position is known on Axent and Jomoo alone, and drawn with `show_presence: true`. Elsewhere it is drawn open while something runs
 - **Settings**: several presses in a row are sent once, and shown at once while the toilet is read again
-- **Night light**: the header shows it when it is set to *On*. In *When near*, nothing tells whether it is lit. Geberit says that a change of colour or brightness sometimes needs the toilet switched off for 30 seconds
+- **Night light**: the header shows it when it is set to *On*, in its colour when it is known. In *When near*, nothing tells whether it is lit. Geberit says that a change of colour or brightness sometimes needs the toilet switched off for 30 seconds
 - **Descaling, cleaning, filter**: asked twice, the second press within four seconds
 
 ## Development

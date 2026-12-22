@@ -114,7 +114,7 @@ export const load = ({ now, fetch } = {}) => {
   const code = [read("shared"), ...cards.map((c) => `{\n${read(c)}}\n`)].join("\n");
   return vm.runInContext(
     `${code}
-    ({ RC_I18N, TL_I18N, tlRole, tlDiscover, tlDate, tlModel, tlScene, TL_COLORS, ilGone, customElements, window,
+    ({ RC_I18N, TL_I18N, tlRole, tlDiscover, tlDate, tlLevel, tlSetting, TL_PLATFORMS, tlModel, tlScene, TL_COLORS, ilGone, customElements, window,
        cards: Object.fromEntries(${JSON.stringify([...cards, "toilet-mini-card"])}.map((t) => [t, customElements.get(t)])) })`,
     ctx,
   );

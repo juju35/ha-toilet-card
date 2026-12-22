@@ -57,6 +57,7 @@ const TL_ROLES = {
   clean_state: ["sensor", "spray_arm_cleaning_status"],
   clean_pct: ["sensor", "spray_arm_cleaning_progress"],
   shower_pct: ["sensor", "anal_shower_progress"],
+  auto_odour: ["number", "odour_extraction"],
   model: ["sensor", "model"],
   descale_days: ["sensor", "days_until_next_descale", "days_until_next_descaling"],
   descale_last: ["sensor", "last_descale", "last_descaling"],
@@ -70,10 +71,137 @@ const TL_ROLES = {
   showers: ["sensor", "total_anal_shower_uses"],
   descalings: ["sensor", "total_descaling_cycles"],
 };
-export const TL_ERRORS = Object.keys(TL_ROLES).filter((r) => r.startsWith("e_"));
+// The other integrations, by platform: role → "<domain>.<key>", the key being the entity's translation key, or the end of
+// its name for those that only have Chinese names. A role may be a number, a list or a switch: see tlLevel.
+const TL_WASHLET = { b_shower: "button.rear", b_lady: "button.front", b_stop: "button.stop", temperature: "select.water_temperature", seat: "select.seat_temperature" };
+const TL_OTHERS = {
+  viclean: {
+    running: "binary_sensor.running",
+    b_shower: "button.start_gent",
+    b_lady: "button.start_lady",
+    b_stop: "button.stop",
+    pressure: "number.pump",
+    position: "number.nozzle",
+    temperature: "number.temperature",
+    oscillation: "switch.oscillate",
+    rotation: "switch.rotate",
+    pulsation: "switch.pulsate",
+    nozzle_out: "switch.service",
+  },
+  axent_toilet: {
+    seated: "binary_sensor.seat_occupancy",
+    b_shower: "button.wash_rear",
+    b_lady: "button.wash_front",
+    b_dryer: "button.dry",
+    b_stop: "button.stop",
+    b_flush: "button.flush_large",
+    b_flush_small: "button.flush_small",
+    b_clean: "button.nozzle_clean",
+    lid: "select.lid_position",
+    light: "select.nightlight_mode",
+    pressure: "select.water_volume",
+    position: "select.nozzle_position",
+    temperature: "select.water_temperature",
+    seat: "select.seat_temperature",
+    lid_open: "select.auto_lid_mode",
+    lid_close: "switch.auto_close_lid",
+    auto_flush: "switch.auto_flush",
+    auto_odour: "switch.auto_deodorize",
+    eco: "switch.smart_power_save",
+  },
+  smart_toilet_ble: {
+    b_shower: "button.butt_wash",
+    b_lady: "button.women_wash",
+    b_dryer: "button.blow_dry",
+    b_stop: "button.stop",
+    b_flush: "button.flush",
+    b_flush_small: "button.small_flush",
+    b_lid: "button.cover",
+    b_clean: "button.self_clean",
+    b_light: "button.night_light",
+    ambient: "light.ambient",
+    pressure: "number.pressure",
+    position: "number.position",
+    temperature: "number.water_temp",
+    seat: "number.seat_temp",
+    dryer_temperature: "number.wind_temp",
+    dryer_fan: "number.wind_speed",
+    auto_flush: "switch.auto_flush",
+    auto_odour: "switch.auto_deodorizer",
+    auto_light: "switch.auto_night_light",
+    eco: "switch.energy_saving",
+  },
+  toto_washlet: {
+    ...TL_WASHLET,
+    b_dryer: "button.dryer",
+    b_flush: "button.full_flush",
+    b_flush_small: "button.light_flush",
+    b_lid: "button.lid_open_close",
+    b_odour: "button.power_deodorizer",
+    b_clean: "button.wand_clean",
+    light: "switch.bowl_light",
+    pressure: "select.pressure_level",
+    position: "select.nozzle_position",
+    dryer_temperature: "select.dryer_air_temperature",
+    lid_open: "switch.auto_lid_open",
+    auto_flush: "switch.auto_flush",
+  },
+  toto_washlet_ir: {
+    b_shower: "button.rear_cleansing",
+    b_lady: "button.front_cleansing",
+    b_dryer: "button.warm_air_drying",
+    b_stop: "button.stop",
+    b_flush: "button.full_flush",
+    b_flush_small: "button.light_flush",
+    b_clean: "button.wand_clean",
+  },
+  alpha_bidet_infrared: { ...TL_WASHLET, b_dryer: "button.dry" },
+  jomoo_sq9650_ble: {
+    seated: "binary_sensor.着座",
+    flushing: "binary_sensor.冲水",
+    e_fault: "binary_sensor.故障",
+    lid_state: "binary_sensor.盖板",
+    b_flush: "button.bt04-大冲",
+    b_flush_small: "button.bt03-小冲",
+    b_lid_open: "button.bt05-翻盖开",
+    b_lid_close: "button.bt06-翻盖关",
+    light: "switch.sw04-夜灯",
+    auto_light: "switch.sw05-智能夜灯",
+    auto_flush: "switch.sw01-自动冲刷",
+    seat: "select.座温",
+  },
+  smart_bidet: {
+    action: "sensor.工作状态",
+    flushing: "binary_sensor.正在冲水",
+    b_shower: "button.臀洗",
+    b_lady: "button.妇洗",
+    b_dryer: "button.烘干",
+    b_stop: "button.全部停止",
+    b_flush: "button.冲水",
+    b_lid_open: "button.翻盖",
+    b_lid_close: "button.合盖",
+    b_light: "button.夜灯切换",
+    b_clean: "button.喷口清洗",
+    pressure: "number.水压",
+    position: "number.喷管位置",
+    temperature: "select.水温",
+    seat: "select.座温",
+    dryer_temperature: "select.风温",
+    dryer_fan: "number.风速",
+    oscillation: "switch.往复清洗",
+    pulsation: "switch.强弱按摩",
+    lid_open: "switch.自动翻盖",
+    auto_flush: "switch.自动冲水",
+    eco: "switch.节能",
+  },
+};
+export const TL_PLATFORMS = [TL_PLATFORM, ...Object.keys(TL_OTHERS)];
+// What the "action" sensor says is running.
+const TL_ACTIONS = { 臀洗: "shower", 儿童洗: "shower", 妇洗: "lady", 烘干: "dryer", 喷口清洗: "cleaning" };
+export const TL_ERRORS = [...Object.keys(TL_ROLES).filter((r) => r.startsWith("e_")), "e_fault"];
 // The settings of the shower, then the others.
 export const TL_MAIN = ["pressure", "position", "temperature"];
-export const TL_MORE = ["oscillation", "lady_pressure", "lady_position", "seat", "dryer_temperature", "dryer_fan", "lid_open", "lid_close", "lid_sensor"];
+export const TL_MORE = ["oscillation", "lady_pressure", "lady_position", "seat", "dryer_temperature", "dryer_fan", "rotation", "pulsation", "lid_open", "lid_close", "lid_sensor", "auto_flush", "auto_odour", "auto_light", "eco", "nozzle_out"];
 // The colours of the night light, in the order of its setting.
 export const TL_COLORS = ["#117aff", "#96f3f3", "#eb4994", "#ffad3f", "#ffee7c", "#fff1d8", "#e4efff"];
 
@@ -88,20 +216,74 @@ export const tlRole = (id, name) => {
   return null;
 };
 
+const tlOther = (entry, st, id) => {
+  const domain = id.split(".")[0];
+  const name = String(st.attributes?.friendly_name ?? "");
+  const is = (spec) => {
+    const dot = spec.indexOf(".");
+    const key = spec.slice(dot + 1);
+    return spec.slice(0, dot) === domain && (entry.translation_key === key || name === key || name.endsWith(` ${key}`));
+  };
+  return Object.entries(TL_OTHERS[entry.platform] || {}).find(([, spec]) => is(spec))?.[0];
+};
+
 // The entities of the toilet, by role: the `device` of the config, else the first toilet found. `entities` (YAML) wins.
 export const tlDiscover = (hass, config) => {
   const devices = new Map();
   for (const [id, e] of Object.entries(hass.entities || {})) {
-    if (e.platform !== TL_PLATFORM || e.hidden || !hass.states[id]) continue;
-    const role = tlRole(id, hass.states[id].attributes?.friendly_name);
+    const st = hass.states[id];
+    if (!(e.platform === TL_PLATFORM || TL_OTHERS[e.platform]) || e.hidden || !st) continue;
+    const role = e.platform === TL_PLATFORM ? tlRole(id, st.attributes?.friendly_name) : tlOther(e, st, id);
     if (!role) continue;
-    if (!devices.has(e.device_id)) devices.set(e.device_id, {});
-    devices.get(e.device_id)[role] ??= id;
+    if (!devices.has(e.device_id)) devices.set(e.device_id, { platform: e.platform, ids: {} });
+    devices.get(e.device_id).ids[role] ??= id;
   }
-  // The Bluetooth relay is a device of its own, without a seat.
-  const found = config.device ? devices.get(config.device) : [...devices.entries()].filter(([, r]) => r.seated).sort(([a], [b]) => (a < b ? -1 : 1))[0]?.[1];
-  const own = Object.fromEntries(Object.entries(config.entities || {}).filter(([role, id]) => TL_ROLES[role] && typeof id === "string"));
-  return { ...found, ...own };
+  // The Bluetooth relay of a toilet is a device of its own, with nothing to press.
+  const toilets = [...devices.entries()].filter(([, d]) => d.ids.seated || d.ids.b_shower || d.ids.b_flush).sort(([a], [b]) => (a < b ? -1 : 1));
+  const found = config.device ? devices.get(config.device) : toilets[0]?.[1];
+  const own = Object.fromEntries(Object.entries(config.entities || {}).filter(([, id]) => typeof id === "string" && id.includes(".")));
+  return { platform: found?.platform, ids: { ...found?.ids, ...own } };
+};
+
+// ── Levels ───────────────────────────────────────────────────────────────────
+// A setting as steps, whatever its entity: { v, min, max }, v null when it is not known. A number counts its own steps, a
+// list of figures ("off", "1", "2"…) keeps them, another list counts its options, a switch is 0 or 1.
+const tlOptions = (st) => (Array.isArray(st.attributes?.options) ? st.attributes.options : []);
+const tlFigures = (options) => options.length > 0 && options.every((o, i) => /^\d+$/.test(o) || (o === "off" && i === 0));
+const tlNumber = (st) => {
+  const { min = 0, max = 4, step = 1 } = st.attributes || {};
+  // A scale that starts at 1 keeps its figures.
+  return { min: Number(min), step: Number(step) || 1, base: Number(min) > 0 ? 1 : 0, max: Number(max) };
+};
+
+export const tlLevel = (st, gone) => {
+  if (!st) return { v: null, min: 0, max: 0 };
+  const domain = st.entity_id.split(".")[0];
+  const none = gone(st);
+  if (domain === "switch") return { v: none ? null : st.state === "on" ? 1 : 0, min: 0, max: 1 };
+  if (domain === "select") {
+    const options = tlOptions(st);
+    const at = options.indexOf(st.state);
+    if (!tlFigures(options)) return { v: at < 0 ? null : at, min: 0, max: Math.max(0, options.length - 1), options };
+    const figure = (o) => (o === "off" ? 0 : Number(o));
+    return { v: at < 0 ? null : figure(st.state), min: figure(options[0]), max: figure(options.at(-1)) };
+  }
+  const n = tlNumber(st);
+  const v = none || !Number.isFinite(Number(st.state)) ? null : Math.round((Number(st.state) - n.min) / n.step) + n.base;
+  return { v, min: n.base, max: Math.round((n.max - n.min) / n.step) + n.base };
+};
+
+// The action that sets a level: [domain, service, data].
+export const tlSetting = (st, v) => {
+  const entity_id = st.entity_id;
+  const domain = entity_id.split(".")[0];
+  if (domain === "switch") return [domain, v ? "turn_on" : "turn_off", { entity_id }];
+  if (domain === "select") {
+    const options = tlOptions(st);
+    return [domain, "select_option", { entity_id, option: tlFigures(options) ? (v === 0 ? "off" : String(v)) : options[v] }];
+  }
+  const n = tlNumber(st);
+  return [domain, "set_value", { entity_id, value: n.min + (v - n.base) * n.step }];
 };
 
 // "28.07.2026" or an ISO date; null for "Never" or anything else.
@@ -126,25 +308,32 @@ const tlStep = (state) => (/^\d+(\.0)?$/.test(state ?? "") ? [0, 1, 2, 3][Number
 
 // What the card shows. `just`: what was pressed in the card a moment ago (no sensor tells the flush or the extraction).
 export const tlModel = ({ hass, config, just = {}, now, gone }) => {
-  const ids = tlDiscover(hass, config);
+  const { ids, platform } = tlDiscover(hass, config);
   const st = (role) => hass.states[ids[role]];
   const on = (role) => st(role)?.state === "on";
   const num = (role) => (gone(st(role)) || !Number.isFinite(Number(st(role).state)) ? null : Number(st(role).state));
   const shown = config.show_presence === true;
   const step = tlStep(gone(st("descale_state")) ? null : st("descale_state").state);
-  const cleaning = ["arm extending", "cleaning", "arm retracting"].includes(String(st("clean_state")?.state ?? "").toLowerCase());
+  const action = TL_ACTIONS[st("action")?.state];
+  const cleaning = action === "cleaning" || ["arm extending", "cleaning", "arm retracting"].includes(String(st("clean_state")?.state ?? "").toLowerCase());
   const errors = TL_ERRORS.filter(on);
   const seated = on("seated");
   // Without `show_presence`, nothing tells that someone is there: neither the seat nor what only works once seated.
-  const doing = shown ? (on("shower") ? "shower" : on("lady") ? "lady" : on("dryer") ? "dryer" : null) : null;
+  // A toilet that tells nothing back (infrared) shows what was just pressed.
+  const program = on("running") ? (st("running").attributes?.program === "lady" ? "lady" : "shower") : null;
+  const wash = ["shower", "lady", "dryer"];
+  const doing = shown ? wash.find(on) || program || wash.find((w) => w === action) || wash.find((w) => just[w]) || null : null;
+  const level = (role) => tlLevel(st(role), gone);
+  const lamp = st("ambient");
+  const lidLevel = ids.lid ? level("lid").v : null;
   const known = Object.keys(ids).length > 0;
   let state = shown ? (seated ? "busy" : "free") : "ready";
   if (!known) state = "none";
-  else if (ids.seated && gone(st("seated"))) state = "offline";
+  else if (st("seated")?.state === "unavailable" || Object.values(ids).every((id) => (hass.states[id]?.state ?? "unavailable") === "unavailable")) state = "offline";
   else if (errors.length) state = "error";
   else if (step) state = "descaling";
   else if (cleaning) state = "cleaning";
-  else if (just.flush) state = "flush";
+  else if (just.flush || (shown && on("flushing"))) state = "flush";
   else if (doing) state = doing;
   else if (just.odour) state = "odour";
   return {
@@ -157,7 +346,14 @@ export const tlModel = ({ hass, config, just = {}, now, gone }) => {
     icon: "mdi:toilet",
     model: gone(st("model")) ? "" : st("model").state,
     // 0 off, 1 on, 2 when someone comes near; null when the toilet does not tell.
-    light: num("light"),
+    light: level("light").v,
+    // The lamp of a toilet that has one of its own, in its colour.
+    lamp: lamp?.state === "on" ? { color: lamp.attributes?.rgb_color ? `rgb(${lamp.attributes.rgb_color.join(",")})` : null, glow: ((lamp.attributes?.brightness ?? 200) / 255) * 4 } : null,
+    // Whether the lid is up, when the toilet tells.
+    lid: lidLevel != null ? lidLevel > 0 : ids.lid_state && !gone(st("lid_state")) ? on("lid_state") : null,
+    // These only start once someone is seated.
+    needsSeat: platform === TL_PLATFORM || platform === "axent_toilet",
+    tells: (role) => !!(ids[role] || ids.running || ids.action),
     step,
     // The reason the integration gives when the toilet does not answer, in English.
     hint: state === "offline" ? st("link")?.attributes?.error_hint || "" : "",
@@ -170,9 +366,10 @@ export const tlModel = ({ hass, config, just = {}, now, gone }) => {
     filter: tlCare(num("filter_days"), tlDate(st("filter_last")?.state), now),
     update: on("update"),
     usage: shown ? ["uses", "showers", "descalings"].map((k) => [k, num(k)]).filter(([, v]) => v != null) : [],
-    value: num,
-    max: (role) => Number(st(role)?.attributes?.max ?? 4),
-    min: (role) => Number(st(role)?.attributes?.min ?? 0),
+    level,
+    // Never read back from the toilet: a setting without a value yet can still be set.
+    assumed: (role) => st(role)?.attributes?.assumed_state === true,
+    entity: st,
     usable: (role) => !!st(role) && st(role).state !== "unavailable",
   };
 };

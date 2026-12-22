@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0 - 2026-12-22
+
+### Features
+- **Other brands**: Villeroy & Boch ViClean, Axent, TOTO Washlet and Alpha Bidet by infrared, Jomoo SQ9650, and the generic Bluetooth toilets of two integrations. Each one shows its own commands and settings, whether they are numbers, lists or switches.
+- **Small flush**, for the toilets that have one, and the **lid** opened or closed by a list or two buttons; the header follows it when the toilet tells where it is.
+- **More settings**: rotating and pulsating spray, automatic flush, automatic odour removal, automatic night light, energy saving, nozzle out for cleaning.
+- **Lamp**: a toilet with its own coloured light has it in the header, in its colour.
+- **Toilets that tell nothing back** (infrared): with `show_presence: true`, the header shows for a few seconds what was just pressed.
+- The settings that are only on or off have one button.
+
 ## 1.0.0 - 2026-12-22
 
 ### Features
