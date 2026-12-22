@@ -85,8 +85,7 @@ class ToiletCard extends IlCard {
     if (role === "lid" && !m.ids.b_lid) return this._lid(m);
     this._press(m, role);
     if (role === "stop") this._just = {};
-    const show = role === "flush_small" ? "flush" : role;
-    if (show === "flush" || role === "odour" || (m.shown && TL_SEATED.includes(role) && !m.tells(role))) this._just = { ...this._just, [show]: Date.now() + TL_SHOW };
+    if (role === "flush" || role === "flush_small" || role === "odour" || (m.shown && TL_SEATED.includes(role) && !m.tells(role))) this._just = { ...this._just, [role]: Date.now() + TL_SHOW };
     this._again();
   }
 
@@ -113,9 +112,10 @@ class ToiletCard extends IlCard {
   _step(role, by) {
     const m = this._items;
     const { min, max } = m.level(role);
-    const from = m.now(role) ?? (m.assumed(role) ? min : null);
-    if (from == null) return;
-    const v = Math.min(max, Math.max(min, from + by));
+    const from = m.now(role);
+    if (from == null && !m.assumed(role)) return;
+    // A level never sent starts at the first one.
+    const v = from == null ? Math.max(min, 1) : Math.min(max, Math.max(min, from + by));
     if (v !== from) this._set(role, v);
   }
 
@@ -131,7 +131,13 @@ class ToiletCard extends IlCard {
     const { action, timer } = this._sending[role];
     clearTimeout(timer);
     delete this._sending[role];
-    rcCall(this._hass, ...action);
+    const { [role]: want } = this._want;
+    // Home Assistant tells a failure: the card goes back to what the toilet says.
+    Promise.resolve(this._hass.callService(...action)).catch(() => {
+      if (!want || this._want[role] !== want) return;
+      delete this._want[role];
+      this._again();
+    });
   }
 
   // What cannot be undone is asked twice: the button says so for a few seconds.
@@ -171,8 +177,15 @@ class ToiletCard extends IlCard {
     return c.days > 0 ? this._unit(c.days, "day") : this._t("due");
   }
 
+  // The word of a list, in the language of Home Assistant: "" for a figure.
+  _word(m, role) {
+    const v = m.now(role);
+    const { options } = m.level(role);
+    return v == null || !options ? "" : (this._hass.formatEntityState?.(m.entity(role), options[v]) ?? options[v]);
+  }
+
   _sub(m) {
-    const level = (...roles) => roles.filter((r) => m.now(r) != null).map((r) => `${this._t(r)} ${this._fmt(m.now(r))}`).join(" · ");
+    const level = (...roles) => roles.filter((r) => m.now(r) != null).map((r) => `${this._t(r)} ${this._word(m, r) || this._fmt(m.now(r))}`).join(" · ");
     if (m.state === "none" || m.state === "offline") return "";
     if (m.state === "error") return m.errors.map((e) => this._t(e)).join(" · ");
     if (m.state === "descaling") return m.step === 3 && m.left ? this._unit(m.left, "minute") : this._t(`p${m.step}`);
@@ -207,11 +220,10 @@ class ToiletCard extends IlCard {
   _setting(m, role) {
     const v = m.now(role);
     const { min, max, options } = m.level(role);
-    // A list keeps its own words, in the language of Home Assistant.
-    const word = v == null || !options ? "" : (this._hass.formatEntityState?.(m.entity(role), options[v]) ?? options[v]);
+    const word = this._word(m, role);
     const name = this._t(role);
     // On or off: one button.
-    if (max - min === 1 && !word) return `<div class="set"><span class="cn sv">${rcEsc(name)}</span><button class="btn tg" role="switch" aria-checked="${v === 1}" aria-label="${rcEsc(name)}" data-role="${role}" data-by="${v === 1 ? -1 : 1}" data-k="${role}tg"${v == null && !m.assumed(role) ? " disabled" : ""}>${rcEsc(v == null ? "–" : this._t(v ? "on" : "off"))}</button></div>`;
+    if (min === 0 && max === 1 && !options) return `<div class="set"><span class="cn sv">${rcEsc(name)}</span><button class="btn tg" role="switch" aria-checked="${v === 1}" aria-label="${rcEsc(name)}" data-role="${role}" data-by="${v === 1 ? -1 : 1}" data-k="${role}tg"${v == null && !m.assumed(role) ? " disabled" : ""}>${rcEsc(v == null ? "–" : this._t(v ? "on" : "off"))}</button></div>`;
     const tone = /temperature|seat|fan/.test(role) ? "amber" : "blue";
     const text = v == null ? "–" : word || this._t("of", { n: this._fmt(v), m: this._fmt(max) });
     const bars = Array.from({ length: Math.max(1, max - min + (min > 0 ? 1 : 0)) }, (_, i) => `<i${v != null && i < v - min + (min > 0 ? 1 : 0) ? ' class="on"' : ""}></i>`).join("");
