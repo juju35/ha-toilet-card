@@ -248,7 +248,7 @@ class ToiletCard extends IlCard {
   }
 
   _careTile(icon, name, c, note) {
-    const bar = c.pct == null ? "" : `<div class="trk"><div style="width:${c.pct.toFixed(0)}%"></div></div>`;
+    const bar = c.pct == null ? "" : `<div class="trk"><div style="width:${c.pct}%"></div></div>`;
     return `<div class="k care t-${c.tone}"><span class="kn"><ha-icon icon="${icon}"></ha-icon><span class="mut">${rcEsc(name)}</span></span><b>${rcEsc(this._due(c))}</b>${bar}${note ? `<span class="mut">${rcEsc(note)}</span>` : ""}</div>`;
   }
 
