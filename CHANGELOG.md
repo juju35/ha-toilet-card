@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2 - 2026-12-26
+
+### Fixes
+- The card was drawn again at every update of Home Assistant, several times a second, when the toilet tells its last descaling or filter change.
+- The dashboard no longer jumps back up when the card is drawn again.
+
 ## 1.1.1 - 2026-12-23
 
 ### Fixes

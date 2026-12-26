@@ -150,6 +150,21 @@ export class IlCard extends RcCard {
       </div>`;
   }
 
+  // The card keeps its height until its new content is there: <ha-card> renders its slot a little later, and a layout
+  // read before that finds an empty card, a shorter page, and a scroll position brought back up. Released before the
+  // next paint, when the pill can be measured.
+  _paint(...args) {
+    const height = this.offsetHeight;
+    if (height) this.style.minHeight = `${height}px`;
+    super._paint(...args);
+    if (!height) return;
+    cancelAnimationFrame(this._holdFrame);
+    this._holdFrame = requestAnimationFrame(() => {
+      this.style.minHeight = "";
+      this._fitPill();
+    });
+  }
+
   // The status pill's place, on the banner and on the classic header (see ilPlacePill).
   _fitPill() {
     for (const row of this.shadowRoot?.querySelectorAll?.(".trow") || []) {

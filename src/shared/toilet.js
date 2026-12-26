@@ -304,11 +304,12 @@ export const tlDate = (text) => {
   return Number.isFinite(t) ? t : null;
 };
 
-// A care counter: the days left, the day it was last done, and the share of the period left when both are known.
+// A care counter: the days left, the day it was last done, and the share of the period left when both are known, in
+// whole percents as drawn: it follows the clock, and its decimals would redraw the card at every update.
 const tlCare = (days, last, now) => {
   if (days == null) return null;
   const since = last == null ? null : Math.max(0, (now - last) / TL_DAY);
-  const pct = since == null || days + since <= 0 ? null : Math.min(100, Math.max(0, (days / (days + since)) * 100));
+  const pct = since == null || days + since <= 0 ? null : Math.round(Math.min(100, Math.max(0, (days / (days + since)) * 100)));
   return { days, last, pct, tone: days <= 7 ? "red" : days <= 30 ? "amber" : "green" };
 };
 

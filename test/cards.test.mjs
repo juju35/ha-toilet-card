@@ -96,6 +96,24 @@ test("an update that only tells someone sat down does not even redraw the card",
   assert.equal(card.shadowRoot.innerHTML, "same");
 });
 
+test("the time that goes by does not redraw the card while it shows the same", () => {
+  let now = NOW;
+  const later = load({ now: () => now });
+  for (const tag of TAGS) {
+    const card = new later.cards[tag]();
+    made.push(card);
+    card.setConfig({ type: `custom:${tag}` });
+    let draws = 0;
+    const paint = card._paint;
+    card._paint = function (...args) {
+      draws++;
+      return paint.apply(this, args);
+    };
+    for (let i = 0; i < 180; i++, now += 160) card.hass = makeHass();
+    assert.equal(draws, 1, tag);
+  }
+});
+
 test("the commands press the buttons of the toilet; a model shows only its own", () => {
   const hass = makeHass();
   const card = make("toilet-card", {}, hass);
@@ -156,7 +174,7 @@ test("a descaling, a cleaning and a filter reset are asked twice", () => {
 
 test("care: the days left, the share of the period, the filter to change", () => {
   const m = model(toilet());
-  assert.deepEqual([m.descale.days, m.descale.tone, Math.round(m.descale.pct)], [18, "amber", 11]);
+  assert.deepEqual([m.descale.days, m.descale.tone, m.descale.pct], [18, "amber", 11]);
   assert.equal(m.filter.tone, "green");
   assert.equal(model(toilet(MERA, { "sensor.last_descale": "Never" })).descale.pct, null);
   assert.deepEqual([tl.tlDate("28.07.2026"), tl.tlDate("Never"), tl.tlDate("2026-04-02")], [Date.UTC(2026, 6, 28, 12), null, Date.UTC(2026, 3, 2)]);
