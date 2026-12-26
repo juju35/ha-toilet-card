@@ -1,4 +1,4 @@
-// The status pill in Chromium (needs `npm run build`; skipped without Chromium), in en, fr, de, hu, el and ru, from
+// The status pill in Chromium (needs `npm run build`; skipped without Chromium, but not in CI), in en, fr, de, hu, el and ru, from
 // 190 to 500 px, on the full card (banner and classic header) and the mini card (compact and expanded): on the title
 // row only with the whole title beside it; else on its own line under the subtitle, its label whole; or its dot
 // alone (always at 190 px). Nothing below the top of the banner's ground strip or out of the banner. The mini card's
@@ -13,8 +13,11 @@ try {
   harness = await import("../scripts/screenshots/harness.mjs");
   mock = await import("../scripts/screenshots/mock.mjs");
 } catch {}
-const built = existsSync(new URL("../dist/ha-toilet-card.js", import.meta.url));
-const browser = built ? await harness?.launch().catch(() => null) : null;
+const built = process.env.CI || existsSync(new URL("../dist/ha-toilet-card.js", import.meta.url));
+const browser = built ? await harness?.launch().catch((err) => {
+  if (process.env.CI) throw err;
+  return null;
+}) : null;
 after(() => browser?.close());
 
 const VARIANTS = [
