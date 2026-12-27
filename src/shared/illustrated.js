@@ -171,8 +171,20 @@ export class IlCard extends RcCard {
     return true;
   }
 
-  // The status pill's place, on the banner and on the classic header (see ilPlacePill).
+  // A pill on a line of its own leaves it for a moment to be measured: the card keeps the height it had before the
+  // drawing meanwhile, or a page scrolled to its end would move up.
   _fitPill() {
+    const { style } = this;
+    const own = style?.minHeight;
+    if (style) style.minHeight = `${Math.max(this._fitHeight || 0, parseFloat(own) || 0)}px`;
+    this._measurePill();
+    if (!style) return;
+    style.minHeight = own;
+    this._fitHeight = this.offsetHeight;
+  }
+
+  // The status pill's place, on the banner and on the classic header (see ilPlacePill).
+  _measurePill() {
     for (const row of this.shadowRoot?.querySelectorAll?.(".trow") || []) {
       const banner = row.closest(".banner");
       ilPlacePill(banner || row.closest(".head"), row, banner?.querySelector(".ground"));
