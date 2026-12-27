@@ -311,8 +311,7 @@ class ToiletCard extends IlCard {
 
   _draw(m) {
     if (!this._changed(this._parts(m))) return;
-    this._paint(m.state, this._head(m, this._sub(m), this._status(m)) + this._body(m), "", this._dark() ? " dk" : "");
-    this._fitPill();
+    if (this._paint(m.state, this._head(m, this._sub(m), this._status(m)) + this._body(m), "", this._dark() ? " dk" : "")) this._fitPill();
   }
 
   _bindAfter(root) {
@@ -391,8 +390,7 @@ class ToiletMiniCard extends rcMini(ToiletCard, "toilet-mini-card", "") {
   _drawMini(m) {
     if (!this._changed(["mini", ...this._parts(m)])) return;
     const sub = m.state === "none" ? this._t("no_toilet") : this._sub(m);
-    this._paint(m.state, this._head(m, sub, this._status(m)), "", `${this._dark() ? " dk" : ""}${this._config.illustration === false ? "" : " alone"}`);
-    this._fitPill();
+    if (this._paint(m.state, this._head(m, sub, this._status(m)), "", `${this._dark() ? " dk" : ""}${this._config.illustration === false ? "" : " alone"}`)) this._fitPill();
   }
 }
 
