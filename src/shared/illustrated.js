@@ -156,13 +156,19 @@ export class IlCard extends RcCard {
   _paint(...args) {
     const height = this.offsetHeight;
     if (height) this.style.minHeight = `${height}px`;
-    super._paint(...args);
-    if (!height) return;
+    if (!super._paint(...args)) {
+      // Nothing written: the height is let go, unless the last writing still holds it.
+      if (!this._holdFrame) this.style.minHeight = "";
+      return false;
+    }
+    if (!height) return true;
     cancelAnimationFrame(this._holdFrame);
     this._holdFrame = requestAnimationFrame(() => {
+      this._holdFrame = 0;
       this.style.minHeight = "";
       this._fitPill();
     });
+    return true;
   }
 
   // The status pill's place, on the banner and on the classic header (see ilPlacePill).

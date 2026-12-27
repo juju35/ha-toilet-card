@@ -24,6 +24,7 @@ export class RcCard extends HTMLElement {
     this.toggleAttribute?.("hide-title", config.show_title === false);
     if (!this.shadowRoot) this._attach();
     this._sig = null;
+    this._content = null;
     this._render();
   }
 
@@ -121,13 +122,18 @@ export class RcCard extends HTMLElement {
     const active = this._byPointer ? null : this.shadowRoot.activeElement;
     const focused = active?.dataset?.id;
     const focusKey = active?.dataset?.k;
-    this.shadowRoot.innerHTML = `
-      <style>${RC_BASE_STYLES}${this.constructor.styles}</style>
+    // The same content again is left alone (false): a sensor's decimals that nothing shows change several times a minute,
+    // and writing the card costs a layout. The caller then has nothing to bind either.
+    const content = `
       <ha-card class="lvl-${level}${extraClass}${this._tiles() ? " layout-tiles" : ""}">
         ${head}
         ${tiles ? `<div class="grid" style="--cols:${this._cols()}">${tiles}</div>` : ""}
         ${this._afterGrid()}
       </ha-card>`;
+    if (content === this._content) return false;
+    this._content = content;
+    this.shadowRoot.innerHTML = `
+      <style>${RC_BASE_STYLES}${this.constructor.styles}</style>${content}`;
     const root = this.shadowRoot;
     root.querySelector(".pill.action")?.addEventListener("click", (ev) => this._allOff(ev));
     if (this._config.navigation_path) rcBindNav(root.querySelector(".head"), this._config.navigation_path);
@@ -137,6 +143,7 @@ export class RcCard extends HTMLElement {
     }
     this._bindAfter(root);
     if (focusKey) root.querySelector(`[data-k="${focusKey}"]`)?.focus({ preventScroll: true });
+    return true;
   }
 
   // What a card adds under its tiles (the Lights card's scenes), and its event wiring.
@@ -205,6 +212,7 @@ export class RcCard extends HTMLElement {
         el.classList.remove("dragging");
         if (!cancelled) drag.end(ev.clientX);
         this._sig = null;
+        this._content = null;
       } else if (!mode && !cancelled) {
         onTap();
       }
