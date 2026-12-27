@@ -177,8 +177,6 @@ export class IlCard extends RcCard {
     const { style } = this;
     const own = style?.minHeight;
     if (style) style.minHeight = `${Math.max(this._fitHeight || 0, parseFloat(own) || 0)}px`;
-    // The mini card's zoom button takes its room on the title's row: there before the pill is measured.
-    this._addZoom?.();
     this._measurePill();
     if (!style) return;
     style.minHeight = own;
