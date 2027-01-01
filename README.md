@@ -207,7 +207,7 @@ type: custom:toilet-mini-card
 | `navigation_path` | both | string | | A tap on the header opens this dashboard path |
 | `illustration` | both | boolean | `true` | The illustrated header (`false`: the classic header) |
 | `illustration_theme` | both | string | `auto` | `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
-| `animations` | both | boolean | `true` | The animations of the header |
+| `animations` | both | boolean | `true` | The animations of the header. `false` stops everything that moves in this card, its transitions too |
 | `zoom` | mini | boolean | `true` | The zoom button |
 | `language` | both | string | Home Assistant's | Advanced: one of the [languages](#translations) |
 
